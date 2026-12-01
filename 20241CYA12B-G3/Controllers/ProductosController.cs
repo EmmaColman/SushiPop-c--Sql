@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -20,173 +20,123 @@ namespace _20241CYA12B_G3.Controllers
         }
 
         // GET: Productoes
-        public async Task<IActionResult> Index(string category)
+        [HttpGet]
+        public async Task<IActionResult> Index(string? category)
         {
-            var query =  _context.Producto.Include(p => p.Categoria)
-              .Include(p => p.Descuentos)
-              .Include(p => p.CarritoItems).AsQueryable();
-            if (category != null)
-            {
-
-                query = query.Where(p => p.Categoria.Nombre == category);
-                
-
-          
-            }
-            var productos = await query.ToListAsync();
-
-            return View(productos);
+            var productos = _context.Producto!.Include(p => p.Categoria).AsQueryable();
+            if (category != null) productos = productos.Where(p => p.Categoria!.Nombre == category);
+            return View(await productos.ToListAsync());
         }
 
         // GET: Productoes/Details/5
-        public async Task<IActionResult> Details(int? id)
+        [HttpGet]
+        public async Task<IActionResult> Details(int id)
         {
-            if (id == null || _context.Producto == null)
-            {
-                return NotFound();
-            }
-
-            var producto = await _context.Producto
-                .Include(p => p.Categoria)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (producto == null)
-            {
-                return NotFound();
-            }
-
-            if (producto.Stock == 0)
-            {
-                ViewBag.StockMessage = "Sin stock";
-            }
-
-            return View(producto);
+            var producto = await _context.Producto!.Include(p => p.Categoria).FirstOrDefaultAsync(p => p.Id == id);
+            return producto == null ? NotFound() : View(producto);
         }
 
         // GET: Productoes/Create
+        [HttpGet]
         [Authorize(Roles = "EMPLEADO")]
         public async Task<IActionResult> Create()
         {
-            //var productos = await _context.Producto.ToListAsync();
-
-           ViewData["CategoriaId"] = new SelectList(_context.Categoria, "Id", "Nombre");
-            return View();
+            await CargarCategorias();
+            return View(new Producto { Stock = 100 });
         }
 
         // POST: Productoes/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
 
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-       
-        public async Task<IActionResult> Create([Bind("Id,Nombre,Descripcion,Precio,Foto,Stock,Costo,CategoriaId")] Producto producto)
+        [HttpPost, ValidateAntiForgeryToken]
+        [Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Create([Bind("Nombre,Descripcion,Precio,Foto,Stock,Costo,CategoriaId")] Producto producto)
         {
-            if (ModelState.IsValid)
+            // La base requiere texto; la vista muestra un marcador cuando no se cargó una foto.
+            ModelState.Remove(nameof(Producto.Foto));
+            producto.Foto = producto.Foto?.Trim() ?? string.Empty;
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            if (!await _context.Categoria!.AnyAsync(c => c.Id == producto.CategoriaId))
+                ModelState.AddModelError(nameof(Producto.CategoriaId), "Elegí una categoría existente.");
+            if (producto.Nombre != null)
             {
-                _context.Add(producto);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                producto.Nombre = producto.Nombre.Trim();
+                if (await _context.Producto!.AnyAsync(p => p.Nombre == producto.Nombre))
+                    ModelState.AddModelError(nameof(Producto.Nombre), "Ya existe un producto con ese nombre.");
             }
-            ViewData["CategoriaId"] = new SelectList(_context.Categoria, "Id", "Id", producto.CategoriaId);
-            return View(producto);
+
+            ValidarImportes(producto);
+            if (!ModelState.IsValid)
+            {
+                await CargarCategorias(producto.CategoriaId);
+                return View(producto);
+            }
+
+            _context.Producto!.Add(producto);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Productoes/Edit/5
+        [HttpGet]
         [Authorize(Roles = "EMPLEADO")]
-        public async Task<IActionResult> Edit(int? id)
+        public async Task<IActionResult> Edit(int id)
         {
-            if (id == null || _context.Producto == null)
-            {
-                return NotFound();
-            }
-
-            var producto = await _context.Producto.FindAsync(id);
-            if (producto == null)
-            {
-                return NotFound();
-            }
-            ViewData["CategoriaId"] = new SelectList(_context.Categoria, "Id", "Id", producto.CategoriaId);
-            return View(producto);
+            var producto = await _context.Producto!.Include(p => p.Categoria).FirstOrDefaultAsync(p => p.Id == id);
+            return producto == null ? NotFound() : View(producto);
         }
 
         // POST: Productoes/Edit/5
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Descripcion,Precio,Foto,Stock,Costo,CategoriaId")] Producto producto)
-        {
-            if (id != producto.Id)
-            {
-                return NotFound();
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(producto);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ProductoExists(producto.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            ViewData["CategoriaId"] = new SelectList(_context.Categoria, "Id", "Id", producto.CategoriaId);
-            return View(producto);
-        }
-
-        // GET: Productoes/Delete/5
+        [HttpPost, ValidateAntiForgeryToken]
         [Authorize(Roles = "EMPLEADO")]
-        public async Task<IActionResult> Delete(int? id)
+        public async Task<IActionResult> Edit(int id, int? stockOriginal,
+            [Bind("Descripcion,Precio,Costo,Stock")] Producto datos)
         {
-            if (id == null || _context.Producto == null)
+            await using var transaction = await _context.IniciarOperacionCompraAsync();
+            var producto = await _context.Producto!.Include(p => p.Categoria).FirstOrDefaultAsync(p => p.Id == id);
+            if (producto == null) return NotFound();
+            if (stockOriginal != producto.Stock)
             {
-                return NotFound();
+                ModelState.Clear();
+                ModelState.AddModelError(string.Empty,
+                    "El stock cambió desde que abriste el formulario. Revisá el stock actual y volvé a guardar.");
+                Response.StatusCode = StatusCodes.Status409Conflict;
+                return View(producto);
             }
 
-            var producto = await _context.Producto
-                .Include(p => p.Categoria)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (producto == null)
-            {
-                return NotFound();
-            }
+            ModelState.Remove(nameof(Producto.Nombre));
+            ModelState.Remove(nameof(Producto.Foto));
+            ValidarImportes(datos);
+            if (!ModelState.IsValid) return View(producto);
 
-            return View(producto);
-        }
-
-        // POST: Productoes/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            if (_context.Producto == null)
-            {
-                return Problem("Entity set 'DbContext.Producto'  is null.");
-            }
-            var producto = await _context.Producto.FindAsync(id);
-            if (producto != null)
-            {
-                _context.Producto.Remove(producto);
-            }
-            
+            producto.Descripcion = datos.Descripcion;
+            producto.Precio = datos.Precio;
+            producto.Costo = datos.Costo;
+            producto.Stock = datos.Stock;
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        private bool ProductoExists(int id)
+
+
+
+        private async Task CargarCategorias(int? seleccionada = null)
         {
-          return (_context.Producto?.Any(e => e.Id == id)).GetValueOrDefault();
+            ViewData["CategoriaId"] = new SelectList(
+                await _context.Categoria!.OrderBy(c => c.Nombre).ToListAsync(), "Id", "Nombre", seleccionada);
         }
+
+        private void ValidarImportes(Producto producto)
+        {
+            if (producto.Precio < 0) ModelState.AddModelError(nameof(Producto.Precio), "El precio no puede ser negativo.");
+            if (producto.Costo < 0) ModelState.AddModelError(nameof(Producto.Costo), "El costo no puede ser negativo.");
+            if (producto.Stock < 0) ModelState.AddModelError(nameof(Producto.Stock), "El stock no puede ser negativo.");
+        }
+
     }
 }

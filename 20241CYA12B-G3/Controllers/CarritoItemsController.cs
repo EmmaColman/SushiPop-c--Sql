@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -9,6 +9,7 @@ using _20241CYA12B_G3.Models;
 
 namespace _20241CYA12B_G3.Controllers
 {
+    [NonController]
     public class CarritoItemsController : Controller
     {
         private readonly DbContext _context;

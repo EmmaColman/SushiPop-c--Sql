@@ -1,4 +1,4 @@
-﻿using System.ComponentModel;
+using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 namespace _20241CYA12B_G3.Models
@@ -7,32 +7,37 @@ namespace _20241CYA12B_G3.Models
     {
         public int Id { get; set; }
 
-        [Required]
-        [MinLength(5, ErrorMessage = "Nombre debe tener mas de 5 caracteres")]
-        [MaxLength(30, ErrorMessage = "Nombre debe tener menos de 30 caracteres")]
+        [Required(ErrorMessage = "Completá el campo {0}.")]
+        [MinLength(5, ErrorMessage = "El nombre debe tener al menos 5 caracteres.")]
+        [MaxLength(30, ErrorMessage = "El nombre admite hasta 30 caracteres.")]
 
         public string Nombre { get; set; }
 
-        [Required]
-        [MinLength(5, ErrorMessage = "Apellido debe tener mas de 5 caracteres")]
-        [MaxLength(30, ErrorMessage = "Apellido debe tener menos de 30 caracteres")]
+        [Required(ErrorMessage = "Completá el campo {0}.")]
+        [MinLength(5, ErrorMessage = "El apellido debe tener al menos 5 caracteres.")]
+        [MaxLength(30, ErrorMessage = "El apellido admite hasta 30 caracteres.")]
         public string Apellido { get; set; }
 
-        [Required]
-        [MaxLength(100, ErrorMessage = "Nombre debe tener menos de 100 caracteres")]
+        [Required(ErrorMessage = "Completá el campo {0}.")]
+        [MaxLength(100, ErrorMessage = "La dirección admite hasta 100 caracteres.")]
+        [Display(Name = "Dirección")]
         public string Direccion { get; set; }
 
-        [Required]
-        [MinLength(10, ErrorMessage = "Telefono debe tener mas de 10 caracteres")]
-        [MaxLength(10, ErrorMessage = "Telefono debe tener menos de 10 caracteres")]
+        [Required(ErrorMessage = "Completá el campo {0}.")]
+        [MinLength(10, ErrorMessage = "El teléfono debe tener 10 caracteres.")]
+        [MaxLength(10, ErrorMessage = "El teléfono debe tener 10 caracteres.")]
+        [Display(Name = "Teléfono")]
         public string Telefono { get; set; }
 
-        [Required]
+        [Required(ErrorMessage = "Completá el campo {0}.")]
+        [Display(Name = "Fecha de nacimiento")]
         public DateTime FechaNacimiento { get; set; }
        
+        [Display(Name = "Fecha de alta")]
         public DateTime FechaAlta { get; set;}
         public bool? Activo { get; set;}
         
+        [Display(Name = "Correo electrónico")]
         public string? Email { get; set;}
 
 

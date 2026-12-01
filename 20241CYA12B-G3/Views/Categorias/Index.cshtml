@@ -1,14 +1,21 @@
-﻿@model IEnumerable<_20241CYA12B_G3.Models.Categoria>
+@model IEnumerable<_20241CYA12B_G3.Models.Categoria>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Categorías";
 }
 
-<h1>Categorias</h1>
+<h1>@ViewData["Title"]</h1>
 
 <p>
-    <a asp-controller="Categorias" asp-action="Create">Crear categoria</a>
+    @if (User.IsInRole("EMPLEADO"))
+{
+<a asp-action="Create">Crear categoría</a>
+}
 </p>
+@if (!Model.Any())
+{
+    <p>No hay categorías registradas.</p>
+}
 <table class="table">
     <thead>
         <tr>
@@ -25,15 +32,19 @@
 @foreach (var item in Model) {
         <tr>
             <td>
-                @Html.DisplayFor(modelItem => item.Nombre)
+                <a asp-controller="Productos" asp-action="Index" asp-route-category="@item.Nombre">@item.Nombre</a>
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                <a class="btn btn-primary btn-sm" asp-action="Details" asp-route-id="@item.Id">Detalle</a>
+@if (User.IsInRole("EMPLEADO"))
+{
+                <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@item.Id">Editar</a>
+                <a class="btn btn-outline-danger btn-sm" asp-action="Delete" asp-route-id="@item.Id">Eliminar</a>
+
+}
             </td>
         </tr>
 }

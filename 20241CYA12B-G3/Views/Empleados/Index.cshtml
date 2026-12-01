@@ -1,14 +1,18 @@
-﻿@model IEnumerable<_20241CYA12B_G3.Models.Empleado>
+@model IEnumerable<_20241CYA12B_G3.Models.Empleado>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Listado de empleados";
 }
 
-<h1>Empleados</h1>
+<h1>@ViewData["Title"]</h1>
 
 <p>
-    <a asp-action="Create">Crear empleado</a>
+    <a class="btn btn-primary" asp-action="Create">Crear empleado</a>
 </p>
+@if (!Model.Any())
+{
+    <p>No hay empleados registrados.</p>
+}
 <table class="table">
     <thead>
         <tr>
@@ -21,24 +25,14 @@
             <th>
                 @Html.DisplayNameFor(model => model.Apellido)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Direccion)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Telefono)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaNacimiento)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.FechaAlta)
-            </th>
+
+
+
+
             <th>
                 @Html.DisplayNameFor(model => model.Activo)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Email)
-            </th>
+
             <th></th>
         </tr>
     </thead>
@@ -54,28 +48,15 @@
             <td>
                 @Html.DisplayFor(modelItem => item.Apellido)
             </td>
+
+
+
+
             <td>
-                @Html.DisplayFor(modelItem => item.Direccion)
+                @(item.Activo == true ? "Sí" : "No")
             </td>
+
             <td>
-                @Html.DisplayFor(modelItem => item.Telefono)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaNacimiento)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.FechaAlta)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Activo)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Email)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
             </td>
         </tr>
 }

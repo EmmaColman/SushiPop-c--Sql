@@ -1,14 +1,20 @@
-﻿@model IEnumerable<_20241CYA12B_G3.Models.Pedido>
+@model IEnumerable<_20241CYA12B_G3.Models.Pedido>
 
 @{
-    ViewData["Title"] = "Index";
+    var pendientes = ViewData["Pendientes"] is true;
+    var empleado = User.IsInRole("EMPLEADO");
+    ViewData["Title"] = empleado
+        ? (pendientes ? "Pendientes de días anteriores" : "Pedidos del día")
+        : (pendientes ? "Mis pedidos sin confirmar" : "Mis pedidos");
 }
 
-<h1>Index</h1>
-
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+<h1>@ViewData["Title"]</h1>
+@if (!Model.Any())
+{
+    <p>No hay pedidos para este listado.</p>
+}
+@if (pendientes) { <a asp-action="Index">Volver a pedidos</a> }
+else { <a asp-action="Pendientes">@(User.IsInRole("EMPLEADO") ? "Pendientes de días anteriores" : "Mis pedidos sin confirmar")</a> }
 <table class="table">
     <thead>
         <tr>
@@ -30,9 +36,10 @@
             <th>
                 @Html.DisplayNameFor(model => model.Estado)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Carrito)
-            </th>
+            @if (empleado)
+            {
+                <th>Cliente</th>
+            }
             <th></th>
         </tr>
     </thead>
@@ -46,25 +53,25 @@
                 @Html.DisplayFor(modelItem => item.FechaCompra)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Subtotal)
+                $ @(item.Subtotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.GastoEnvio)
+                $ @(item.GastoEnvio.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Total)
+                $ @(item.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Estado)
+                @item.NombreEstado
             </td>
+            @if (empleado)
+            {
+                <td>@item.Carrito?.Cliente?.Nombre @item.Carrito?.Cliente?.Apellido</td>
+            }
             <td>
-                @Html.DisplayFor(modelItem => item.Carrito.Id)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-            </td>
+            @if (!pendientes) { <a class="btn btn-sm btn-primary" asp-action="Details" asp-route-id="@item.Id">Ver pedido</a> }
+@if (User.IsInRole("EMPLEADO") && item.Estado >= 1 && item.Estado <= 4) { <a class="btn btn-sm btn-primary" asp-action="Edit" asp-route-id="@item.Id">Gestionar</a> }
+@if (User.IsInRole("CLIENTE") && item.Estado == 1) { <form asp-action="CancelarPedido" asp-route-id="@item.Id" method="post"><button type="submit" class="btn btn-sm btn-outline-danger">Cancelar pedido</button></form> }</td>
         </tr>
 }
     </tbody>

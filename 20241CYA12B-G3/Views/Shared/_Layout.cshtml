@@ -1,12 +1,12 @@
-﻿<!DOCTYPE html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="es">
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>@ViewData["Title"] - _20241CYA12B_G3</title>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
-    <link rel="stylesheet" href="path/to/font-awesome/css/font-awesome.min.css">
+
     <link rel="stylesheet" href="~/_20241CYA12B_G3.styles.css" asp-append-version="true" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,11 +19,11 @@
                 <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">
                     <img src="~/css/logo.png" alt="Logo" height="50" />
                 </a>
-                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="navbar-collapse"
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSushiPop"
                         aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
                 </button>
-                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                <div id="navbarSushiPop" class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                     <ul class="navbar-nav flex-grow-1">
                         <li class="nav-item">
                             <a class="nav-link-custom"  asp-controller="Productos" asp-action="Index" asp-route-category="Combos">Combos</a>
@@ -62,48 +62,49 @@
     <footer>
 
         <div class="Image-div">
-            <img class="imagen-footer" src="./css/logo.png" />
+            <a asp-area="" asp-controller="Home" asp-action="Index"><img class="imagen-footer" src="~/css/logo.png" alt="Sushi POP" /></a>
         </div>
 
         <div class="first-column">
             <ul class="">
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="Productos" asp-action="Index" asp-route-categoria="Combos">Combos</a>
+                    <a class="nav-link text-light" asp-controller="Productos" asp-action="Index" asp-area="" asp-route-category="Combos">Combos</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Piezas</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Productos" asp-action="Index" asp-route-category="Piezas">Piezas</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Salads</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Productos" asp-action="Index" asp-route-category="Salads">Salads</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Entradas</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Productos" asp-action="Index" asp-route-category="Entradas">Entradas</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Salsas</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Productos" asp-action="Index" asp-route-category="Salsas">Salsas</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Bebidas</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Productos" asp-action="Index" asp-route-category="Bebidas">Bebidas</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Postres</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Productos" asp-action="Index" asp-route-category="Postres">Postres</a>
                 </li>
             </ul>
         </div>
         <div class="second-column">
             <ul>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Contacto</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Contactos" asp-action="Create">Contacto</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Seguir pedido</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Pedidos" asp-action="Seguir">Seguir pedido</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Reclamos</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Reclamos" asp-action="Create">Reclamos</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-light" asp-controller="" asp-action="">Legales</a>
+                    <a class="nav-link text-light" asp-area="" asp-controller="Reservas" asp-action="Create">Reservas</a>
                 </li>
+                <li class="nav-item"><span class="nav-link text-light">Legales</span></li>
             </ul>
 
         </div>

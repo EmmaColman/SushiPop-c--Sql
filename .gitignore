@@ -265,6 +265,24 @@ ServiceFabricBackup/
 *.mdf
 *.ldf
 *.ndf
+*.bak
+*.trn
+
+# Configuración local
+.env
+.env.*
+!.env.example
+appsettings.Local.json
+
+# Archivos de prueba y evidencia local
+*.trx
+*.testlog
+SushiPop-QA-*.js
+SushiPop-QA-*.txt
+
+# Material académico pendiente de autorización
+/README.md
+/20241CYA12B-G3/Documentacion/
 
 # Business Intelligence projects
 *.rdl.data

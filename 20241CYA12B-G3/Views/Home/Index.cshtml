@@ -1,18 +1,18 @@
-﻿@model _20241CYA12B_G3.Models.HomeViewModel;
+@model _20241CYA12B_G3.Models.HomeViewModel;
 
 @{
-    ViewData["Title"] = "Home Page";
+    ViewData["Title"] = "Inicio";
 }
 
 <div class="text-center">
       
     @if(Model.MensajeHero != "")
     {
-        <h1>@Model.MensajeHero</h1>
+        <h1><a class="text-reset text-decoration-none fw-bold" asp-controller="Productos" asp-action="Index" asp-route-category="Combos">@Model.MensajeHero</a></h1>
     }
     else
     {
-        <h1 class="home-banner">¡Hoy es @Model.NombreDia, ahorra un @Model.Descuento en @Model.Producto</h1>
+        <h1 class="home-banner">¡Hoy es @Model.NombreDia, ahorra un @Model.Descuento en <a class="text-reset text-decoration-none fw-bold" asp-controller="Productos" asp-action="Details" asp-route-id="@Model.ProductoId">@Model.Producto</a></h1>
 
 
     }
@@ -68,7 +68,7 @@
     <div class="row color-line">
             
         <p class="mensaje">@Model.mensajeHorario</p>
-        <p class="telefono"> +541140044004</p>
+        <p class="telefono"><a class="text-reset" href="https://wa.me/541140044004" target="_blank" rel="noopener noreferrer">+541140044004</a></p>
 
     </div>
 </div>
@@ -83,7 +83,7 @@
             <div class="card-places">
                 <img class="card-img-top" src="~/images/local_palermo.png" alt="Local Palermo">
                 <div class="card-overlay">
-                    <h5 class="card-title text-white">PALERMO</h5>
+                    <h5 class="card-title text-white"><a class="text-reset" asp-controller="Reservas" asp-action="Create" asp-route-local="Palermo">PALERMO</a></h5>
                     <p class="card-texto text-light">Alto Palermo local 1</p>
                 </div>
             </div>
@@ -93,7 +93,7 @@
             <div class="card-places">
                 <img class="card-img-top" src="~/images/local_recoleta.png" alt="Local Recoleta">
                 <div class="card-overlay">
-                    <h5 class="card-title text-white">RECOLETA</h5>
+                    <h5 class="card-title text-white"><a class="text-reset" asp-controller="Reservas" asp-action="Create" asp-route-local="Recoleta">RECOLETA</a></h5>
                     <p class="card-texto text-light">Callao 986</p>
                 </div>
             </div>
@@ -103,7 +103,7 @@
             <div class="card-places">
                 <img class="card-img-top" src="~/images/local_belgrano.png" alt="Local Belgrano">
                 <div class="card-overlay">
-                    <h5 class="card-title text-white">BELGRANO</h5>
+                    <h5 class="card-title text-white"><a class="text-reset" asp-controller="Reservas" asp-action="Create" asp-route-local="Belgrano">BELGRANO</a></h5>
                     <p class="card-texto text-light">Avenida Monroe 234</p>
                 </div>
             </div>
@@ -113,7 +113,7 @@
             <div class="card-places">
                 <img class="card-img-top" src="~/images/local_caballito.png" alt="Local Caballito">
                 <div class="card-overlay">
-                    <h5 class="card-title text-white">CABALLITO</h5>
+                    <h5 class="card-title text-white"><a class="text-reset" asp-controller="Reservas" asp-action="Create" asp-route-local="Caballito">CABALLITO</a></h5>
                     <p class="card-texto text-light">Avenida Acoyte 234</p>
                 </div>
             </div>

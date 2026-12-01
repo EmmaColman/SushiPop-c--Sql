@@ -1,0 +1,12 @@
+@{ ViewData["Title"] = "Seguimiento de pedido"; }
+<h1>Seguir pedido</h1>
+<form asp-action="Seguir" method="get">
+    <label for="numeroPedido">Número de pedido</label>
+    @Html.TextBox("numeroPedido", null, new { type = "number", @class = "form-control w-auto mb-2", min = 30000, required = "required" })
+    <button type="submit" class="btn btn-primary">Consultar</button>
+    @Html.ValidationMessage("numeroPedido", new { @class = "text-danger" })
+</form>
+@if (ViewData["EstadoPedido"] is string estado)
+{
+    <p class="alert alert-info mt-3" role="status">Estado del pedido <strong>@estado</strong></p>
+}

@@ -1,62 +1,35 @@
-﻿@model _20241CYA12B_G3.Models.Pedido
+@model _20241CYA12B_G3.Models.Pedido
 
 @{
-    ViewData["Title"] = "Edit";
+    ViewData["Title"] = "Gestionar pedido";
 }
 
-<h1>Edit</h1>
+<h1>@ViewData["Title"]</h1>
 
-<h4>Pedido</h4>
+<h4>Pedido N.º @Model.NroPedido</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <form asp-action="Edit">
+        <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
             <input type="hidden" asp-for="Id" />
-            <div class="form-group">
-                <label asp-for="NroPedido" class="control-label"></label>
-                <input asp-for="NroPedido" class="form-control" />
-                <span asp-validation-for="NroPedido" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="FechaCompra" class="control-label"></label>
-                <input asp-for="FechaCompra" class="form-control" />
-                <span asp-validation-for="FechaCompra" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Subtotal" class="control-label"></label>
-                <input asp-for="Subtotal" class="form-control" />
-                <span asp-validation-for="Subtotal" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="GastoEnvio" class="control-label"></label>
-                <input asp-for="GastoEnvio" class="form-control" />
-                <span asp-validation-for="GastoEnvio" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Total" class="control-label"></label>
-                <input asp-for="Total" class="form-control" />
-                <span asp-validation-for="Total" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Estado" class="control-label"></label>
-                <input asp-for="Estado" class="form-control" />
-                <span asp-validation-for="Estado" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="CarritoId" class="control-label"></label>
-                <select asp-for="CarritoId" class="form-control" asp-items="ViewBag.CarritoId"></select>
-                <span asp-validation-for="CarritoId" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Save" class="btn btn-primary" />
+            <div class="form-group mb-3">
+                <p>Estado actual: @Model.NombreEstado</p>
+                <button name="estado" value="@(Model.Estado + 1)" type="submit" class="btn btn-primary">@(Model.Estado switch
+                    {
+                        1 => "Confirmar pedido",
+                        2 => "Pasar a preparación",
+                        3 => "Enviar a reparto",
+                        4 => "Marcar como entregado",
+                        _ => ""
+                    })</button>
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a class="btn btn-secondary" asp-action="@(Model.FechaCompra < DateTime.Today ? "Pendientes" : "Index")">Volver al listado</a>
 </div>
 
 @section Scripts {

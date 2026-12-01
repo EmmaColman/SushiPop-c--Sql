@@ -1,14 +1,15 @@
-﻿@model IEnumerable<_20241CYA12B_G3.Models.Reserva>
+@model IEnumerable<_20241CYA12B_G3.Models.Reserva>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Listado de reservas";
 }
 
-<h1>Index</h1>
+<h1>@ViewData["Title"]</h1>
 
-<p>
-    <a asp-action="Create">Create New</a>
-</p>
+@if (!Model.Any())
+{
+    <p>No hay reservas registradas.</p>
+}
 <table class="table">
     <thead>
         <tr>
@@ -16,10 +17,10 @@
                 @Html.DisplayNameFor(model => model.Local)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.FechaHora)
+                Fecha y hora
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Confirmada)
+                Estado
             </th>
             <th>
                 @Html.DisplayNameFor(model => model.Nombre)
@@ -28,7 +29,7 @@
                 @Html.DisplayNameFor(model => model.Apellido)
             </th>
             <th>
-                @Html.DisplayNameFor(model => model.Cliente)
+                Número de cliente
             </th>
             <th></th>
         </tr>
@@ -40,10 +41,10 @@
                 @Html.DisplayFor(modelItem => item.Local)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.FechaHora)
+                @item.FechaHora.ToString("dd/MM/yyyy HH:mm")
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Confirmada)
+                @(item.Confirmada == true ? "Confirmada" : "Pendiente")
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.Nombre)
@@ -52,12 +53,10 @@
                 @Html.DisplayFor(modelItem => item.Apellido)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Cliente.Id)
+                @Html.DisplayFor(modelItem => item.Cliente.NumeroCliente)
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                @if (item.Confirmada != true) { <a class="btn btn-sm btn-primary" asp-action="Edit" asp-route-id="@item.Id">Revisar</a> }
             </td>
         </tr>
 }

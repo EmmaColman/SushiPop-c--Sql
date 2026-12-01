@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 
 namespace _20241CYA12B_G3.Controllers
 {
+    [Authorize(Roles = "EMPLEADO")]
     public class DescuentosController : Controller
     {
         private readonly DbContext _context;
@@ -20,160 +21,105 @@ namespace _20241CYA12B_G3.Controllers
         }
 
         // GET: Descuentos
-        [Authorize(Roles = "EMPLEADO")]
-        public async Task<IActionResult> Index()
-        {
-            var dbContext = _context.Descuento.Include(d => d.Producto);
-            return View(await dbContext.ToListAsync());
-        }
+        [HttpGet]
+        public async Task<IActionResult> Index() =>
+            View(await _context.Descuento!.Include(d => d.Producto).OrderBy(d => d.Dia).ToListAsync());
 
         // GET: Descuentos/Details/5
-        public async Task<IActionResult> Details(int? id)
+        [HttpGet]
+        public async Task<IActionResult> Details(int id)
         {
-            if (id == null || _context.Descuento == null)
-            {
-                return NotFound();
-            }
-
-            var descuento = await _context.Descuento
-                .Include(d => d.Producto)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (descuento == null)
-            {
-                return NotFound();
-            }
-
-            return View(descuento);
+            var descuento = await _context.Descuento!.Include(d => d.Producto).FirstOrDefaultAsync(d => d.Id == id);
+            return descuento == null ? NotFound() : View(descuento);
         }
 
         // GET: Descuentos/Create
-        [Authorize(Roles = "EMPLEADO")]
-        public IActionResult Create()
+        [HttpGet]
+        public async Task<IActionResult> Create()
         {
-            ViewData["ProductoId"] = new SelectList(_context.Set<Producto>(), "Id", "Id");
-            return View();
+            await CargarProductos();
+            return View(new Descuento { DescuentoMaximo = 1000m, Activo = true });
         }
 
         // POST: Descuentos/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Dia,Porcentaje,DescuentoMaximo,Activo,ProductoId")] Descuento descuento)
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(
+            [Bind("ProductoId,Dia,Porcentaje,Activo")] Descuento descuento, decimal? descuentoMaximo)
         {
-            if (descuento.Porcentaje > 50)
+            descuento.DescuentoMaximo = descuentoMaximo ?? 1000m;
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            await ValidarDescuento(descuento);
+            if (!ModelState.IsValid)
             {
-                ModelState.AddModelError("Porcentaje", "El porcentaje de descuento no puede ser mayor al 50%.");
+                await CargarProductos(descuento.ProductoId);
+                return View(descuento);
             }
-            if (descuento.DescuentoMaximo > 3000)
-            {
-                ModelState.AddModelError("DescuentoMaximo", "El descuento máximo no puede ser mayor a $3000.");
-            }
-            if (ModelState.IsValid)
-            {
-                _context.Add(descuento);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            ViewData["ProductoId"] = new SelectList(_context.Set<Producto>(), "Id", "Id", descuento.ProductoId);
-            return View(descuento);
+
+            _context.Descuento!.Add(descuento);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return RedirectToAction(nameof(Index));
         }
 
         // GET: Descuentos/Edit/5
-        [Authorize(Roles = "EMPLEADO")]
-        public async Task<IActionResult> Edit(int? id)
+        [HttpGet]
+        public async Task<IActionResult> Edit(int id)
         {
-            if (id == null || _context.Descuento == null)
-            {
-                return NotFound();
-            }
-
-            var descuento = await _context.Descuento.FindAsync(id);
-            if (descuento == null)
-            {
-                return NotFound();
-            }
-            ViewData["ProductoId"] = new SelectList(_context.Set<Producto>(), "Id", "Id", descuento.ProductoId);
+            var descuento = await _context.Descuento!.FindAsync(id);
+            if (descuento == null) return NotFound();
+            await CargarProductos(descuento.ProductoId);
             return View(descuento);
         }
 
         // POST: Descuentos/Edit/5
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Dia,Porcentaje,DescuentoMaximo,Activo,ProductoId")] Descuento descuento)
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(int id,
+            [Bind("ProductoId,Dia,Porcentaje,Activo")] Descuento datos, decimal? descuentoMaximo)
         {
-            if (id != descuento.Id)
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var descuento = await _context.Descuento!.FindAsync(id);
+            if (descuento == null) return NotFound();
+
+            datos.Id = id;
+            datos.DescuentoMaximo = descuentoMaximo ?? 1000m;
+            await ValidarDescuento(datos);
+            if (!ModelState.IsValid)
             {
-                return NotFound();
+                await CargarProductos(datos.ProductoId);
+                return View(datos);
             }
 
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(descuento);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!DescuentoExists(descuento.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            ViewData["ProductoId"] = new SelectList(_context.Set<Producto>(), "Id", "Id", descuento.ProductoId);
-            return View(descuento);
-        }
-
-        // GET: Descuentos/Delete/5
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null || _context.Descuento == null)
-            {
-                return NotFound();
-            }
-
-            var descuento = await _context.Descuento
-                .Include(d => d.Producto)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (descuento == null)
-            {
-                return NotFound();
-            }
-
-            return View(descuento);
-        }
-
-        // POST: Descuentos/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            if (_context.Descuento == null)
-            {
-                return Problem("Entity set 'DbContext.Descuento'  is null.");
-            }
-            var descuento = await _context.Descuento.FindAsync(id);
-            if (descuento != null)
-            {
-                _context.Descuento.Remove(descuento);
-            }
-            
+            descuento.ProductoId = datos.ProductoId;
+            descuento.Dia = datos.Dia;
+            descuento.Porcentaje = datos.Porcentaje;
+            descuento.DescuentoMaximo = datos.DescuentoMaximo;
+            descuento.Activo = datos.Activo;
             await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        private bool DescuentoExists(int id)
+
+
+
+        private async Task ValidarDescuento(Descuento descuento)
         {
-          return (_context.Descuento?.Any(e => e.Id == id)).GetValueOrDefault();
+            if (descuento.DescuentoMaximo < 0m || descuento.DescuentoMaximo > 3000m)
+                ModelState.AddModelError(nameof(Descuento.DescuentoMaximo), "Ingresá un tope de 0 a 3000.");
+            if (!await _context.Producto!.AnyAsync(p => p.Id == descuento.ProductoId))
+                ModelState.AddModelError(nameof(Descuento.ProductoId), "Elegí un producto existente.");
+            if (descuento.Activo && await _context.Descuento!.AnyAsync(
+                d => d.Id != descuento.Id && d.Dia == descuento.Dia && d.Activo))
+                ModelState.AddModelError(nameof(Descuento.Dia), "Ya hay un descuento activo para ese día.");
         }
+
+        private async Task CargarProductos(int? seleccionado = null) =>
+            ViewData["ProductoId"] = new SelectList(await _context.Producto!.OrderBy(p => p.Nombre).ToListAsync(),
+                "Id", "Nombre", seleccionado);
+
     }
 }

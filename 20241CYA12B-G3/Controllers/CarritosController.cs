@@ -1,4 +1,4 @@
-﻿using _20241CYA12B_G3.Models;
+using _20241CYA12B_G3.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -10,6 +10,7 @@ using System.Collections.Generic;
 
 namespace _20241CYA12B_G3.Controllers
 {
+    [Authorize(Roles = "CLIENTE")]
     public class CarritosController : Controller
     {
         private readonly DbContext _context;
@@ -22,270 +23,169 @@ namespace _20241CYA12B_G3.Controllers
         }
 
         // GET: Carritos
-        [Authorize(Roles = "CLIENTE")]
+        [HttpGet]
         public async Task<IActionResult> Index()
         {
-            var user = await _userManager.GetUserAsync(User);
-            var carrito = await _context.Carrito
-                .Include(c => c.Cliente)
-                .Include(c => c.CarritoItems)
-                .ThenInclude(ci => ci.Producto)
-                .FirstOrDefaultAsync(c => c.Procesado == false && c.Cancelado == false && c.Cliente.Email == user.Email);
+            var cliente = await BuscarCliente();
+            if (cliente == null)
+                return RedirectToAction("Create", "Clientes");
 
-            return View("Index", carrito);
+            var carrito = await CarritosActivos(cliente.Id).FirstOrDefaultAsync();
+            return View(carrito);
         }
 
-        [Authorize(Roles = "CLIENTE")]
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<IActionResult> AgregarEditarProducto(int productoId)
         {
-            var producto = await _context.Producto.FindAsync(productoId);
+            await using var transaction = await _context.IniciarOperacionCompraAsync();
+            var cliente = await BuscarCliente();
+            if (cliente == null)
+                return RedirectToAction("Create", "Clientes");
 
+            var producto = await _context.Producto!.FindAsync(productoId);
+            if (producto == null)
+                return NotFound();
+
+            var disponible = await _context.PuedeComprarAsync(cliente.Id);
+            if (!disponible)
+                return ErrorCarrito("Tenés un pedido pendiente o alcanzaste el límite diario.");
             if (producto.Stock < 1)
-            {
-                return NotFound();
-            }
+                return ErrorCarrito("No hay stock disponible para ese producto.");
 
-            var user = await _userManager.GetUserAsync(User);
-            var cliente = await _context.Cliente.FirstOrDefaultAsync(c => c.Email.ToUpper() == user.NormalizedEmail);
-
-            var pedido = await _context.Pedido.Include(p => p.Carrito).FirstOrDefaultAsync(p => p.Carrito.ClienteId == cliente.Id && p.Estado == 1);
-
-            if (pedido != null)
-            {
-                return NotFound();
-            }
-
-            var cantPedidos = await _context.Pedido.Include(p => p.Carrito).Where(p => p.Carrito.ClienteId == cliente.Id && p.FechaCompra == DateTime.Today).ToListAsync();
-
-            if (cantPedidos.Count > 3)
-            {
-                return NotFound();
-            }
-
-            var carrito = await _context.Carrito.Include(c => c.Cliente).Include(c => c.CarritoItems).FirstOrDefaultAsync(c => c.ClienteId == cliente.Id);
-
+            var carrito = await CarritosActivos(cliente.Id).FirstOrDefaultAsync();
             if (carrito == null)
             {
-                carrito = new Carrito()
+                carrito = new Carrito
                 {
+                    ClienteId = cliente.Id,
                     Procesado = false,
                     Cancelado = false,
-                    ClienteId = cliente.Id,
                     CarritoItems = new List<CarritoItem>()
-
                 };
-
-                _context.Add(carrito);
-                await _context.SaveChangesAsync();
+                _context.Carrito.Add(carrito);
             }
 
-            var item = carrito.CarritoItems.FirstOrDefault(ci => ci.ProductoId == productoId);
-
-
-            var nroDia = (int)DateTime.Today.DayOfWeek;
-            var descuento = await _context.Descuento.FirstOrDefaultAsync(d => d.Dia == nroDia && d.Activo == true && d.ProductoId == productoId);
-            decimal precioProducto = producto.Precio;
-
-            if (descuento != null)
-            {
-                // VER SI EL DESCUENTO EXISTE Y APLICARLO...
-            }
-
-
+            var item = carrito.CarritoItems!.FirstOrDefault(i => i.ProductoId == productoId && i.Cantidad > 0);
             if (item == null)
             {
-                item = new CarritoItem()
-                {
-                    PrecioUnitarioConDescuento = precioProducto,
-                    Cantidad = 1,
-                    CarritoId = carrito.Id,
-                    ProductoId = producto.Id,
+                var dia = Descuento.DiaDeSemana(DateTime.Today);
+                var descuento = await _context.Descuento!
+                    .Where(d => d.Activo && d.Dia == dia && d.ProductoId == productoId)
+                    .OrderBy(d => d.Id)
+                    .FirstOrDefaultAsync();
 
-                };
-                
-                _context.Add(item);
-                await _context.SaveChangesAsync();
+                // Criterio complementario: tope por unidad y precio fijado al reservar.
+                // Redondear el precio final a dos decimales, con los empates alejados de cero.
+                var rebaja = descuento == null ? 0m :
+                    Math.Min(producto.Precio * descuento.Porcentaje / 100m, descuento.DescuentoMaximo);
+                carrito.CarritoItems.Add(new CarritoItem
+                {
+                    Cantidad = 1,
+                    ProductoId = productoId,
+                    PrecioUnitarioConDescuento = decimal.Round(producto.Precio - rebaja, 2, MidpointRounding.AwayFromZero)
+                });
             }
             else
             {
-                
                 item.Cantidad++;
-                _context.Update(item);
-                await _context.SaveChangesAsync();
             }
-
 
             producto.Stock--;
-            _context.Update(producto);
             await _context.SaveChangesAsync();
-
-            return RedirectToAction("Index", "Carritos");
-        }
-
-
-
-        // GET: Carritos/Details/5
-        public async Task<IActionResult> Details(int? id)
-        {
-            if (id == null || _context.Carrito == null)
-            {
-                return NotFound();
-            }
-
-            var carrito = await _context.Carrito
-                .Include(c => c.Cliente)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (carrito == null)
-            {
-                return NotFound();
-            }
-
-            return View(carrito);
-        }
-
-        // GET: Carritos/Create
-        [Authorize(Roles = "CLIENTE")]
-        public IActionResult Create()
-        {
-            ViewData["ClienteId"] = new SelectList(_context.Set<Cliente>(), "Id", "Id");
-            return View();
-        }
-
-        // POST: Carritos/Create
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,Procesado,Cancelado,ClienteId")] Carrito carrito)
-        {
-            if (ModelState.IsValid)
-            {
-                _context.Add(carrito);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            ViewData["ClienteId"] = new SelectList(_context.Set<Cliente>(), "Id", "Id", carrito.ClienteId);
-            return View(carrito);
-        }
-
-        // GET: Carritos/Edit/5
-        [Authorize(Roles = "CLIENTE")]
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null || _context.Carrito == null)
-            {
-                return NotFound();
-            }
-
-            var carrito = await _context.Carrito.FindAsync(id);
-            if (carrito == null)
-            {
-                return NotFound();
-            }
-            ViewData["ClienteId"] = new SelectList(_context.Set<Cliente>(), "Id", "Id", carrito.ClienteId);
-            return View(carrito);
-        }
-
-        // POST: Carritos/Edit/5
-        // To protect from overposting attacks, enable the specific properties you want to bind to.
-        // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Procesado,Cancelado,ClienteId")] Carrito carrito)
-        {
-            if (id != carrito.Id)
-            {
-                return NotFound();
-            }
-
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(carrito);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!CarritoExists(carrito.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            ViewData["ClienteId"] = new SelectList(_context.Set<Cliente>(), "Id", "Id", carrito.ClienteId);
-            return View(carrito);
-        }
-
-        // GET: Carritos/Delete/5
-        [Authorize(Roles = "CLIENTE")]
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null || _context.Carrito == null)
-            {
-                return NotFound();
-            }
-
-            var carrito = await _context.Carrito
-                .Include(c => c.Cliente)
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (carrito == null)
-            {
-                return NotFound();
-            }
-
-            return View(carrito);
-        }
-
-        // POST: Carritos/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            if (_context.Carrito == null)
-            {
-                return Problem("Entity set 'DbContext.Carrito'  is null.");
-            }
-            var carrito = await _context.Carrito.FindAsync(id);
-            if (carrito != null)
-            {
-                _context.Carrito.Remove(carrito);
-            }
-
-            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        private bool CarritoExists(int id)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> VaciarCarrito(int id)
         {
-            return (_context.Carrito?.Any(e => e.Id == id)).GetValueOrDefault();
-        }
+            await using var transaction = await _context.IniciarOperacionCompraAsync();
+            var cliente = await BuscarCliente();
+            if (cliente == null)
+                return RedirectToAction("Create", "Clientes");
 
-
-        public async Task<IActionResult> VaciarCarrito(int? id)
-        {
-
-            if(id == null || _context.Carrito == null)
-            {
+            var carrito = await CarritosActivos(cliente.Id).FirstOrDefaultAsync(c => c.Id == id);
+            if (carrito == null)
                 return NotFound();
-            }
 
-            var carritoPorVaciar =  await _context.Carrito.FirstOrDefaultAsync(e => e.Id == id);
+            foreach (var item in carrito.CarritoItems!)
+                item.Producto!.Stock += item.Cantidad;
 
-            carritoPorVaciar.Cancelado = true;
-            _context.Update(carritoPorVaciar);
+            // Los ítems se conservan como historial de la cancelación.
+            carrito.Cancelado = true;
             await _context.SaveChangesAsync();
-
+            await transaction.CommitAsync();
             return RedirectToAction(nameof(Index));
-
-
         }
 
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CambiarCantidad(int id, [Microsoft.AspNetCore.Mvc.ModelBinding.BindRequired] int cantidad)
+        {
+            if (!ModelState.IsValid || cantidad < 0)
+                return ErrorCarrito("Ingresá una cantidad válida.");
+
+            await using var transaction = await _context.IniciarOperacionCompraAsync();
+            var cliente = await BuscarCliente();
+            if (cliente == null)
+                return RedirectToAction("Create", "Clientes");
+
+            var item = await _context.CarritoItem!.Include(i => i.Producto).FirstOrDefaultAsync(i =>
+                i.Id == id && i.Cantidad > 0 && i.Carrito!.ClienteId == cliente.Id &&
+                i.Carrito.Procesado == false && i.Carrito.Cancelado == false);
+            if (item == null)
+                return NotFound();
+
+            var diferencia = cantidad - item.Cantidad;
+            if (diferencia > item.Producto!.Stock && diferencia > 0)
+                return ErrorCarrito("No hay stock suficiente para esa cantidad.");
+
+            if (diferencia > 0 && !await _context.PuedeComprarAsync(cliente.Id))
+                return ErrorCarrito("Tenés un pedido pendiente o alcanzaste el límite diario.");
+
+            item.Producto.Stock -= diferencia;
+            // La cantidad cero quita la línea de la vista sin borrar su registro.
+            item.Cantidad = cantidad;
+
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+        private IQueryable<Carrito> CarritosActivos(int clienteId) =>
+            _context.Carrito.Include(c => c.CarritoItems!).ThenInclude(i => i.Producto)
+                .Where(c => c.ClienteId == clienteId && c.Procesado == false && c.Cancelado == false)
+                .OrderBy(c => c.Id);
+
+        private async Task<Cliente?> BuscarCliente()
+        {
+            var usuario = await _userManager.GetUserAsync(User);
+            return usuario?.NormalizedEmail == null ? null : await _context.Cliente!
+                .FirstOrDefaultAsync(c => c.Email != null && c.Email.ToUpper() == usuario.NormalizedEmail);
+        }
+
+        private IActionResult ErrorCarrito(string mensaje)
+        {
+            TempData["ErrorCarrito"] = mensaje;
+            return RedirectToAction(nameof(Index));
+        }
 
     }
 }

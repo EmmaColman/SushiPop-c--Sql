@@ -1,55 +1,69 @@
-﻿@model _20241CYA12B_G3.Models.Empleado
+@model _20241CYA12B_G3.Models.Empleado
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Crear empleado";
 }
 
-<h1>Create</h1>
+<h1>@(User.IsInRole("ADMIN") ? "Crear empleado" : "Completar mi ficha")</h1>
+@if (!User.IsInRole("ADMIN"))
+{
+    <p>Completá tu ficha para poder usar las funciones de empleado.</p>
+}
 
 <h4>Empleado</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
-        <form asp-action="Create">
+        <form asp-action="@(User.IsInRole("ADMIN") ? "Create" : "CompletarFicha")" method="post">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="Nombre" class="control-label"></label>
                 <input asp-for="Nombre" class="form-control" />
                 <span asp-validation-for="Nombre" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="Apellido" class="control-label"></label>
                 <input asp-for="Apellido" class="form-control" />
                 <span asp-validation-for="Apellido" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="Direccion" class="control-label"></label>
                 <input asp-for="Direccion" class="form-control" />
                 <span asp-validation-for="Direccion" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="Telefono" class="control-label"></label>
                 <input asp-for="Telefono" class="form-control" />
                 <span asp-validation-for="Telefono" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="FechaNacimiento" class="control-label"></label>
-                <input asp-for="FechaNacimiento" class="form-control" />
+                <input asp-for="FechaNacimiento" type="date" class="form-control" />
                 <span asp-validation-for="FechaNacimiento" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            @if (User.IsInRole("ADMIN"))
+{
+<div class="form-group mb-3">
                 <label asp-for="Email" class="control-label"></label>
                 <input asp-for="Email" class="form-control" />
                 <span asp-validation-for="Email" class="text-danger"></span>
             </div>
+<div class="form-group mb-3"><label for="claveInicial">Contraseña inicial</label><input type="password" name="claveInicial" id="claveInicial" class="form-control" required /> @Html.ValidationMessage("claveInicial")</div>
+}
 
-            <input type="submit" value="Create" class="btn btn-primary" />
+            <input type="submit" value="Guardar" class="btn btn-primary" />
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    @if (User.IsInRole("ADMIN"))
+{
+@if (User.IsInRole("ADMIN"))
+{
+    <a class="btn btn-secondary" asp-action="Index">Volver al listado</a>
+}
+}
 </div>
 
 @section Scripts {

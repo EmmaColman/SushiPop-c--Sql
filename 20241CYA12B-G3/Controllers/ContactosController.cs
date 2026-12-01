@@ -1,4 +1,5 @@
-﻿using System;
+using Microsoft.AspNetCore.Identity;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -13,153 +14,89 @@ namespace _20241CYA12B_G3.Controllers
     public class ContactosController : Controller
     {
         private readonly DbContext _context;
+        private readonly UserManager<IdentityUser> _userManager;
 
-        public ContactosController(DbContext context)
+        public ContactosController(DbContext context, UserManager<IdentityUser> userManager)
         {
             _context = context;
+            _userManager = userManager;
         }
 
         // GET: Contactos
-        [Authorize(Roles = "ADMIN")]
-        public async Task<IActionResult> Index()
-        {
-              return _context.Contacto != null ? 
-                          View(await _context.Contacto.ToListAsync()) :
-                          Problem("Entity set 'DbContext.Contacto'  is null.");
-        }
+        [HttpGet, Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Index() =>
+            View(await _context.Contacto!.Where(c => !c.Leido).OrderBy(c => c.Id).ToListAsync());
 
         // GET: Contactos/Details/5
-        public async Task<IActionResult> Details(int? id)
+        [HttpGet, Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Details(int id)
         {
-            if (id == null || _context.Contacto == null)
-            {
-                return NotFound();
-            }
-
-            var contacto = await _context.Contacto
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (contacto == null)
-            {
-                return NotFound();
-            }
-
-            return View(contacto);
+            var contacto = await _context.Contacto!.FindAsync(id);
+            return contacto == null || !contacto.Leido ? NotFound() : View(contacto);
         }
 
         // GET: Contactos/Create
 
-        public IActionResult Create()
+        [HttpGet]
+        public async Task<IActionResult> Create()
         {
-            return View();
+            if (User.IsInRole("EMPLEADO")) return StatusCode(403, "Los empleados no pueden enviar mensajes.");
+            var contacto = new Contacto();
+            await PrecargarCliente(contacto);
+            return View(contacto);
         }
 
         // POST: Contactos/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create([Bind("Id,NombreCompleto,Email,Telefono,Mensaje,Leido")] Contacto contacto)
+        [HttpPost, ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create([Bind("NombreCompleto,Email,Telefono,Mensaje")] Contacto contacto)
         {
-            if (ModelState.IsValid)
-            {
-                _context.Add(contacto);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
-            }
-            return View(contacto);
+            if (User.IsInRole("EMPLEADO")) return StatusCode(403, "Los empleados no pueden enviar mensajes.");
+            if (string.IsNullOrWhiteSpace(contacto.Telefono)) ModelState.Remove(nameof(Contacto.Telefono));
+            if (!ModelState.IsValid) return View(contacto);
+            contacto.Leido = false;
+            contacto.Telefono ??= string.Empty;
+            _context.Contacto!.Add(contacto);
+            await _context.SaveChangesAsync();
+            return RedirectToAction(nameof(Create), new { enviado = true });
         }
 
         // GET: Contactoes/Edit/5
-        public async Task<IActionResult> Edit(int? id)
-        {
-            if (id == null || _context.Contacto == null)
-            {
-                return NotFound();
-            }
 
-            var contacto = await _context.Contacto.FindAsync(id);
-            if (contacto == null)
-            {
-                return NotFound();
-            }
-            return View(contacto);
-        }
 
         // POST: Contactoes/Edit/5
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,NombreCompleto,Email,Telefono,Mensaje,Leido")] Contacto contacto)
-        {
-            if (id != contacto.Id)
-            {
-                return NotFound();
-            }
 
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(contacto);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!ContactoExists(contacto.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            return View(contacto);
-        }
 
         // GET: Contactoes/Delete/5
-        public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null || _context.Contacto == null)
-            {
-                return NotFound();
-            }
 
-            var contacto = await _context.Contacto
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (contacto == null)
-            {
-                return NotFound();
-            }
-
-            return View(contacto);
-        }
 
         // POST: Contactoes/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
+
+        [HttpPost, ValidateAntiForgeryToken, Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Abrir(int id)
         {
-            if (_context.Contacto == null)
-            {
-                return Problem("Entity set 'DbContext.Contacto'  is null.");
-            }
-            var contacto = await _context.Contacto.FindAsync(id);
-            if (contacto != null)
-            {
-                _context.Contacto.Remove(contacto);
-            }
-            
+            var contacto = await _context.Contacto!.FindAsync(id);
+            if (contacto == null) return NotFound();
+            contacto.Leido = true;
             await _context.SaveChangesAsync();
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction(nameof(Details), new { id });
         }
 
-        private bool ContactoExists(int id)
+        private async Task PrecargarCliente(Contacto contacto)
         {
-          return (_context.Contacto?.Any(e => e.Id == id)).GetValueOrDefault();
+            if (!User.IsInRole("CLIENTE")) return;
+            var usuario = await _userManager.GetUserAsync(User);
+            if (usuario?.NormalizedEmail == null) return;
+            var ficha = await _context.Cliente!.FirstOrDefaultAsync(
+                c => c.Email != null && c.Email.ToUpper() == usuario.NormalizedEmail);
+            if (ficha == null) return;
+            contacto.NombreCompleto = ficha.Nombre + " " + ficha.Apellido;
+            contacto.Email = usuario.Email!;
+            contacto.Telefono = ficha.Telefono;
         }
+
     }
 }

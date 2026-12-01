@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,12 +14,10 @@ namespace _20241CYA12B_G3.Controllers
     public class CategoriasController : Controller
     {
         private readonly DbContext _context;
-        private readonly UserManager<IdentityUser> _userManager;
 
-        public CategoriasController(DbContext context, UserManager<IdentityUser> userManager)
+        public CategoriasController(DbContext context)
         {
             _context = context;
-            _userManager = userManager;
         }
 
         // GET: Categorias
@@ -60,117 +58,80 @@ namespace _20241CYA12B_G3.Controllers
         // POST: Categorias/Create
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-    
-    public async Task<IActionResult> Create([Bind("Id,Nombre,Descripcion")] Categoria categoria)
+        [HttpPost, ValidateAntiForgeryToken]
+        [Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Create([Bind("Nombre,Descripcion")] Categoria categoria)
         {
+            ModelState.Remove(nameof(Categoria.Descripcion));
+            if (!ModelState.IsValid) return View(categoria);
+            categoria.Nombre = categoria.Nombre.Trim();
+            categoria.Descripcion ??= string.Empty;
 
-
-            if (ModelState.IsValid)
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            if (await _context.Categoria!.AnyAsync(c => c.Nombre == categoria.Nombre))
             {
-                
-
-                _context.Add(categoria);
-                await _context.SaveChangesAsync();
-                return RedirectToAction(nameof(Index));
+                ModelState.AddModelError(nameof(Categoria.Nombre), "Ya existe una categoría con ese nombre.");
+                return View(categoria);
             }
-            return View(categoria);
+            _context.Categoria.Add(categoria);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return RedirectToAction(nameof(Index));
         }
 
     // GET: Categorias/Edit/5
-    [Authorize(Roles = "EMPLEADO")]
-    public async Task<IActionResult> Edit(int? id)
+        [HttpGet]
+        [Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Edit(int id)
         {
-            if (id == null || _context.Categoria == null)
-            {
-                return NotFound();
-            }
-
-            var categoria = await _context.Categoria.FindAsync(id);
-            if (categoria == null)
-            {
-                return NotFound();
-            }
-            return View(categoria);
+            var categoria = await _context.Categoria!.FindAsync(id);
+            return categoria == null ? NotFound() : View(categoria);
         }
 
         // POST: Categorias/Edit/5
         // To protect from overposting attacks, enable the specific properties you want to bind to.
         // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
-        [HttpPost]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(int id, [Bind("Id,Nombre,Descripcion")] Categoria categoria)
+        [HttpPost, ValidateAntiForgeryToken]
+        [Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Edit(int id, string? descripcion)
         {
-            if (id != categoria.Id)
-            {
-                return NotFound();
-            }
+            var categoria = await _context.Categoria!.FindAsync(id);
+            if (categoria == null) return NotFound();
 
-            if (ModelState.IsValid)
-            {
-                try
-                {
-                    _context.Update(categoria);
-                    await _context.SaveChangesAsync();
-                }
-                catch (DbUpdateConcurrencyException)
-                {
-                    if (!CategoriaExists(categoria.Id))
-                    {
-                        return NotFound();
-                    }
-                    else
-                    {
-                        throw;
-                    }
-                }
-                return RedirectToAction(nameof(Index));
-            }
-            return View(categoria);
-        }
-
-    // GET: Categorias/Delete/5
-    [Authorize(Roles = "EMPLEADO")]
-    public async Task<IActionResult> Delete(int? id)
-        {
-            if (id == null || _context.Categoria == null)
-            {
-                return NotFound();
-            }
-
-            var categoria = await _context.Categoria
-                .FirstOrDefaultAsync(m => m.Id == id);
-            if (categoria == null)
-            {
-                return NotFound();
-            }
-
-            return View(categoria);
-        }
-
-        // POST: Categorias/Delete/5
-        [HttpPost, ActionName("Delete")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> DeleteConfirmed(int id)
-        {
-            if (_context.Categoria == null)
-            {
-                return Problem("Entity set 'DbContext.Categoria'  is null.");
-            }
-            var categoria = await _context.Categoria.FindAsync(id);
-            if (categoria != null)
-            {
-                _context.Categoria.Remove(categoria);
-            }
-            
+            categoria.Descripcion = descripcion ?? string.Empty;
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
 
-        private bool CategoriaExists(int id)
+    // GET: Categorias/Delete/5
+        [HttpGet]
+        [Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> Delete(int id)
         {
-          return (_context.Categoria?.Any(e => e.Id == id)).GetValueOrDefault();
+            var categoria = await _context.Categoria!.FindAsync(id);
+            if (categoria == null) return NotFound();
+            if (await _context.Producto!.AnyAsync(p => p.CategoriaId == id))
+                return Conflict("La categoría contiene productos.");
+            return View(categoria);
         }
+
+        // POST: Categorias/Delete/5
+        [HttpPost, ActionName("Delete"), ValidateAntiForgeryToken]
+        [Authorize(Roles = "EMPLEADO")]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            await using var transaction = await _context.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable);
+            var categoria = await _context.Categoria!.FindAsync(id);
+            if (categoria == null) return NotFound();
+            if (await _context.Producto!.AnyAsync(p => p.CategoriaId == id))
+                return Conflict("La categoría contiene productos.");
+
+            _context.Categoria.Remove(categoria);
+            await _context.SaveChangesAsync();
+            await transaction.CommitAsync();
+            return RedirectToAction(nameof(Index));
+        }
+
+
     }
 }

@@ -1,14 +1,17 @@
-﻿@model IEnumerable<_20241CYA12B_G3.Models.Reclamo>
+@model IEnumerable<_20241CYA12B_G3.Models.Reclamo>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Reclamos";
 }
 
-<h1>Index</h1>
+<h1>@ViewData["Title"]</h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
 </p>
+@if (!Model.Any())
+{
+    <p>No hay reclamos registrados.</p>
+}
 <table class="table">
     <thead>
         <tr>
@@ -43,15 +46,13 @@
                 @Html.DisplayFor(modelItem => item.Telefono)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.DetalleReclamo)
+                <div class="text-break">@Html.DisplayFor(modelItem => item.DetalleReclamo)</div>
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Pedido.Id)
+                @item.Pedido?.NroPedido
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                <a class="btn btn-primary btn-sm" asp-action="Details" asp-route-id="@item.Id">Detalle</a> |
             </td>
         </tr>
 }

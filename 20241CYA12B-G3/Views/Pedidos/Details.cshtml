@@ -1,10 +1,24 @@
-﻿@model _20241CYA12B_G3.Models.Pedido
+@model _20241CYA12B_G3.Models.Pedido
 
 @{
-    ViewData["Title"] = "Details";
+    ViewData["Title"] = "Detalle del pedido";
 }
 
-<h1>Details</h1>
+<h1>@ViewData["Title"]</h1>
+@if (Model.Carrito?.Cliente != null)
+{
+    <p>Dirección actual de la ficha: @Model.Carrito.Cliente.Direccion</p>
+}
+@if (Model.Carrito?.CarritoItems != null)
+{
+    <ul>
+    @foreach (var item in Model.Carrito.CarritoItems.Where(i => i.Cantidad > 0))
+    {
+        <li>@item.Cantidad × @item.Producto?.Nombre</li>
+    }
+    </ul>
+}
+
 
 <div>
     <h4>Pedido</h4>
@@ -26,35 +40,29 @@
             @Html.DisplayNameFor(model => model.Subtotal)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Subtotal)
+            $ @(Model.Subtotal.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
         </dd>
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.GastoEnvio)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.GastoEnvio)
+            $ @(Model.GastoEnvio.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
         </dd>
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.Total)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Total)
+            $ @(Model.Total.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
         </dd>
         <dt class = "col-sm-2">
             @Html.DisplayNameFor(model => model.Estado)
         </dt>
         <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Estado)
-        </dd>
-        <dt class = "col-sm-2">
-            @Html.DisplayNameFor(model => model.Carrito)
-        </dt>
-        <dd class = "col-sm-10">
-            @Html.DisplayFor(model => model.Carrito.Id)
+            @Model.NombreEstado
         </dd>
     </dl>
 </div>
 <div>
-    <a asp-action="Edit" asp-route-id="@Model?.Id">Edit</a> |
-    <a asp-action="Index">Back to List</a>
+    @if (User.IsInRole("EMPLEADO") && Model.Estado >= 1 && Model.Estado <= 4) { <a class="btn btn-primary" asp-action="Edit" asp-route-id="@Model.Id">Gestionar</a> }
+    <a class="btn btn-secondary" asp-action="Index">Volver al listado</a>
 </div>

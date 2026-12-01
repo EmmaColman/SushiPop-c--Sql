@@ -1,14 +1,21 @@
-﻿@model IEnumerable<_20241CYA12B_G3.Models.Producto>
+@model IEnumerable<_20241CYA12B_G3.Models.Producto>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Productos";
 }
 
 <h1>Productos</h1>
 
 <p>
-    <a asp-controller="Productos" asp-action="Create">Create New</a>
+    @if (User.IsInRole("EMPLEADO"))
+{
+<a class="btn btn-primary btn-sm" asp-action="Create">Crear</a>
+}
 </p>
+@if (!Model.Any())
+{
+    <p>@(Context.Request.Query.ContainsKey("category") ? "Esta categoría no tiene productos." : "No hay productos disponibles.")</p>
+}
 <table class="table">
     <thead>
         <tr>
@@ -27,9 +34,12 @@
             <th>
                 @Html.DisplayNameFor(model => model.Stock)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Costo)
-            </th>
+            @if (User.IsInRole("EMPLEADO"))
+            {
+                <th>
+                    @Html.DisplayNameFor(model => model.Costo)
+                </th>
+            }
             <th>
                 @Html.DisplayNameFor(model => model.Categoria)
             </th>
@@ -40,36 +50,39 @@
 @foreach (var item in Model) {
         <tr>
             <td>
-                @Html.DisplayFor(modelItem => item.Nombre)
+                <a asp-action="Details" asp-route-id="@item.Id" asp-route-category="@(Context.Request.Query["category"].FirstOrDefault())">@item.Nombre</a>
             </td>
             <td>
                 @Html.DisplayFor(modelItem => item.Descripcion)
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Precio)
+                $ @(item.Precio.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Foto)
+                @if (!string.IsNullOrWhiteSpace(item.Foto)) { <img src="@item.Foto" alt="" width="100" /> }
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Stock)
+                @(item.Stock == 0 ? "Sin stock" : item.Stock.ToString())
             </td>
+            @if (User.IsInRole("EMPLEADO"))
+            {
+                <td>
+                    $ @(item.Costo.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
+                </td>
+            }
             <td>
-                @Html.DisplayFor(modelItem => item.Costo)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Categoria.Id)
+                @Html.DisplayFor(modelItem => item.Categoria.Nombre)
             </td>
             <td>
 
                     @if (User.IsInRole("EMPLEADO"))
                     {
-                    <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> 
+                    <a class="btn btn-primary btn-sm" asp-action="Edit" asp-route-id="@item.Id">Editar</a>
                         
                     }
-                    @if (User.IsInRole("CLIENTE"))
+                    @if (User.IsInRole("CLIENTE") && item.Stock > 0)
                     {
-                        <a asp-controller="Carritos" asp-action="AgregarEditarProducto" asp-route-productoId="@item.Id">Agregar al carrito</a>
+                        <form asp-controller="Carritos" asp-action="AgregarEditarProducto" asp-route-productoId="@item.Id" method="post"><button class="btn btn-primary btn-sm" type="submit">Agregar al carrito</button></form>
 
                     }
        

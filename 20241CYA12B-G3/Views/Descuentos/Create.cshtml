@@ -1,10 +1,10 @@
-﻿@model _20241CYA12B_G3.Models.Descuento
+@model _20241CYA12B_G3.Models.Descuento
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Crear descuento";
 }
 
-<h1>Create</h1>
+<h1>@ViewData["Title"]</h1>
 
 <h4>Descuento</h4>
 <hr />
@@ -12,39 +12,48 @@
     <div class="col-md-4">
         <form asp-action="Create">
             <div asp-validation-summary="ModelOnly" class="text-danger"></div>
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="Dia" class="control-label"></label>
-                <input asp-for="Dia" class="form-control" />
+                <select asp-for="Dia" class="form-select">
+                    <option value="">Elegí un día</option>
+                    <option value="1">Lunes</option>
+                    <option value="2">Martes</option>
+                    <option value="3">Miércoles</option>
+                    <option value="4">Jueves</option>
+                    <option value="5">Viernes</option>
+                    <option value="6">Sábado</option>
+                    <option value="7">Domingo</option>
+                </select>
                 <span asp-validation-for="Dia" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="Porcentaje" class="control-label"></label>
+            <div class="form-group mb-3">
+                <label asp-for="Porcentaje" class="control-label">Porcentaje (%)</label>
                 <input asp-for="Porcentaje" class="form-control" />
                 <span asp-validation-for="Porcentaje" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="DescuentoMaximo" class="control-label"></label>
-                <input asp-for="DescuentoMaximo" class="form-control" />
+            <div class="form-group mb-3">
+                <label asp-for="DescuentoMaximo" class="control-label">Descuento máximo ($)</label>
+                <input data-val="false" inputmode="decimal" asp-for="DescuentoMaximo" class="form-control" />
                 <span asp-validation-for="DescuentoMaximo" class="text-danger"></span>
             </div>
-            <div class="form-group">
+            <div class="form-group mb-3">
                 <label asp-for="Activo" class="control-label"></label>
-                <input asp-for="Activo" class="form-control" />
+                <input asp-for="Activo" class="form-check-input" />
                 <span asp-validation-for="Activo" class="text-danger"></span>
             </div>
-            <div class="form-group">
-                <label asp-for="ProductoId" class="control-label"></label>
+            <div class="form-group mb-3">
+                <label asp-for="ProductoId" class="control-label">Producto</label>
                 <select asp-for="ProductoId" class ="form-control" asp-items="ViewBag.ProductoId"></select>
             </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+            <div class="form-group mb-3">
+                <input type="submit" value="Guardar" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a class="btn btn-secondary" asp-action="Index">Volver al listado</a>
 </div>
 
 @section Scripts {

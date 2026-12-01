@@ -1,14 +1,20 @@
-﻿@model _20241CYA12B_G3.Models.Carrito
+@model _20241CYA12B_G3.Models.Carrito
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Mi carrito";
 }
 
-<h1>Index</h1>
+<h1>@ViewData["Title"]</h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
 </p>
+@if (TempData["ErrorCarrito"] is string error) { <p role="alert">@error</p> }
+@if (Model?.CarritoItems?.Any(i => i.Cantidad > 0) != true)
+{
+    <p>El carrito está vacío.</p>
+}
+else
+{
 <table class="table">
     <thead>
         <tr>
@@ -28,20 +34,18 @@
 
         @if(Model != null){
             
-@foreach (var item in Model.CarritoItems) {
+@foreach (var item in Model.CarritoItems.Where(i => i.Cantidad > 0)) {
         <tr>
             <td>
-                @Html.DisplayFor(modelItem => item.Producto.Nombre)
+                <a asp-controller="Productos" asp-action="Details" asp-route-id="@item.ProductoId">@item.Producto?.Nombre</a>
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.PrecioUnitarioConDescuento)
+                $ @(item.PrecioUnitarioConDescuento.ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR")))
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Cantidad)
+                <form class="d-inline-flex gap-2 mb-2" asp-action="CambiarCantidad" asp-route-id="@item.Id" method="post"><input class="form-control form-control-sm w-auto" aria-label="Cantidad" name="cantidad" type="number" min="1" value="@item.Cantidad" required /><button class="btn btn-sm btn-primary" type="submit">Actualizar</button></form><form class="d-inline-flex gap-2 mb-2" asp-action="CambiarCantidad" asp-route-id="@item.Id" method="post"><button class="btn btn-sm btn-outline-danger" type="submit" name="cantidad" value="0">Quitar</button></form>
             </td>
             <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
                  
             </td>
         </tr>
@@ -50,5 +54,7 @@
     </tbody>
 </table>
 
-                <a asp-controller="Pedidos" asp-action="HacerPedido" asp-route-idCarrito=@Model.Id>Hacer pedido</a>
-                <a asp-controller="Carritos" asp-action="VaciarCarrito" asp-route-id=@Model.Id>Eliminar Carrito</a>
+                <a class="btn btn-primary" asp-controller="Pedidos" asp-action="HacerPedido" asp-route-idCarrito="@Model.Id">Hacer pedido</a>
+<p class="mb-0"><strong>Subtotal: $ @Model.CarritoItems.Sum(i => i.Cantidad * i.PrecioUnitarioConDescuento).ToString("N2", System.Globalization.CultureInfo.GetCultureInfo("es-AR"))</strong></p>
+<form asp-action="VaciarCarrito" asp-route-id="@Model.Id" method="post"><button type="submit" class="btn btn-outline-danger">Cancelar carrito</button></form>
+}

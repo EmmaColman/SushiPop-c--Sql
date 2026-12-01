@@ -1,29 +1,26 @@
-﻿@model IEnumerable<_20241CYA12B_G3.Models.Contacto>
+@model IEnumerable<_20241CYA12B_G3.Models.Contacto>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Mensajes de contacto";
 }
 
-<h1>Index</h1>
+<h1>@ViewData["Title"]</h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
 </p>
+@if (!Model.Any())
+{
+    <p>No hay mensajes de contacto.</p>
+}
 <table class="table">
     <thead>
         <tr>
             <th>
                 @Html.DisplayNameFor(model => model.NombreCompleto)
             </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Email)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Telefono)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Mensaje)
-            </th>
+
+
+
             <th>
                 @Html.DisplayNameFor(model => model.Leido)
             </th>
@@ -36,22 +33,14 @@
             <td>
                 @Html.DisplayFor(modelItem => item.NombreCompleto)
             </td>
+
+
+
             <td>
-                @Html.DisplayFor(modelItem => item.Email)
+                @(item.Leido == true ? "Sí" : "No")
             </td>
             <td>
-                @Html.DisplayFor(modelItem => item.Telefono)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Mensaje)
-            </td>
-            <td>
-                @Html.DisplayFor(modelItem => item.Leido)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
+                <form asp-action="Abrir" asp-route-id="@item.Id" method="post"><button type="submit" class="btn btn-sm btn-primary">Abrir mensaje</button></form>
             </td>
         </tr>
 }

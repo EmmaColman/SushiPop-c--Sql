@@ -1,4 +1,4 @@
-﻿// Licensed to the .NET Foundation under one or more agreements.
+// Licensed to the .NET Foundation under one or more agreements.
 // The .NET Foundation licenses this file to you under the MIT license.
 #nullable disable
 
@@ -17,6 +17,8 @@ using Microsoft.AspNetCore.Identity.UI.Services;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.Extensions.Configuration;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace _20241CYA12B_G3.Areas.Identity.Pages.Account
@@ -29,6 +31,8 @@ namespace _20241CYA12B_G3.Areas.Identity.Pages.Account
         private readonly IUserEmailStore<IdentityUser> _emailStore;
         private readonly ILogger<RegisterModel> _logger;
         //private readonly IEmailSender _emailSender;
+        private readonly DbContext _context;
+        private readonly IConfiguration _configuration;
         private readonly RoleManager<IdentityRole> _roleManager; 
 
         public RegisterModel(
@@ -37,7 +41,9 @@ namespace _20241CYA12B_G3.Areas.Identity.Pages.Account
             SignInManager<IdentityUser> signInManager,
             ILogger<RegisterModel> logger,
             //IEmailSender emailSender)
-            RoleManager<IdentityRole> roleManager 
+            RoleManager<IdentityRole> roleManager,
+            DbContext context,
+            IConfiguration configuration
             )
         {
             _userManager = userManager;
@@ -47,6 +53,8 @@ namespace _20241CYA12B_G3.Areas.Identity.Pages.Account
             _logger = logger;
             //_emailSender = emailSender;
             _roleManager = roleManager;
+            _context = context;
+            _configuration = configuration;
 
     }
 
@@ -79,19 +87,19 @@ namespace _20241CYA12B_G3.Areas.Identity.Pages.Account
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [EmailAddress]
-            [Display(Name = "Email")]
+            [Required(ErrorMessage = "Completá este campo.")]
+            [EmailAddress(ErrorMessage = "Ingresá un correo electrónico válido.")]
+            [Display(Name = "Correo electrónico")]
             public string Email { get; set; }
 
             /// <summary>
             ///     This API supports the ASP.NET Core Identity default UI infrastructure and is not intended to be used
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
-            [Required]
-            [StringLength(100, ErrorMessage = "The {0} must be at least {2} and at max {1} characters long.", MinimumLength = 6)]
+            [Required(ErrorMessage = "Completá este campo.")]
+            [StringLength(100, ErrorMessage = "La contraseña debe tener entre {2} y {1} caracteres.", MinimumLength = 6)]
             [DataType(DataType.Password)]
-            [Display(Name = "Password")]
+            [Display(Name = "Contraseña")]
             public string Password { get; set; }
 
             /// <summary>
@@ -99,75 +107,89 @@ namespace _20241CYA12B_G3.Areas.Identity.Pages.Account
             ///     directly from your code. This API may change or be removed in future releases.
             /// </summary>
             [DataType(DataType.Password)]
-            [Display(Name = "Confirm password")]
-            [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
+            [Display(Name = "Repetir contraseña")]
+            [Compare("Password", ErrorMessage = "Las contraseñas deben coincidir.")]
             public string ConfirmPassword { get; set; }
         }
 
 
         public async Task OnGetAsync(string returnUrl = null)
         {
-
-            // Si los roles no existen, los creo acá
-            if (!_roleManager.RoleExistsAsync("ADMIN").GetAwaiter().GetResult())
-            {
-                _roleManager.CreateAsync(new IdentityRole("ADMIN")).GetAwaiter().GetResult();
-
-                IdentityUser user = CreateUser();
-
-                string email, usuario;
-                email = usuario = "admin@ort.edu.ar";
-                await _userStore.SetUserNameAsync(user, email, CancellationToken.None);
-                await _emailStore.SetEmailAsync(user, usuario, CancellationToken.None);
-                var result = await _userManager.CreateAsync(user, "Password1!");
-
-                if (result.Succeeded)
-                {
-                    await _userManager.AddToRoleAsync(user, "ADMIN");
-                }
-            }
-            if (!_roleManager.RoleExistsAsync("EMPLEADO").GetAwaiter().GetResult())
-            {
-                _roleManager.CreateAsync(new IdentityRole("EMPLEADO")).GetAwaiter().GetResult();
-            }
-            if (!_roleManager.RoleExistsAsync("CLIENTE").GetAwaiter().GetResult())
-            {
-                _roleManager.CreateAsync(new IdentityRole("CLIENTE")).GetAwaiter().GetResult();
-            }
-
             ReturnUrl = returnUrl;
-
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
         }
 
         public async Task<IActionResult> OnPostAsync(string returnUrl = null)
         {
-            returnUrl ??= Url.Content("~/");
+            ReturnUrl = returnUrl;
             ExternalLogins = (await _signInManager.GetExternalAuthenticationSchemesAsync()).ToList();
-            if (ModelState.IsValid)
-            {
-                var user = CreateUser();
+            if (!ModelState.IsValid)
+                return Page();
 
-                await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
-                await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
-                var result = await _userManager.CreateAsync(user, Input.Password);
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+            var resultado = await InicializarRoles();
+            if (!resultado.Succeeded)
+                return MostrarErrores(resultado);
 
-                if (result.Succeeded)
-                {
-                    await _userManager.AddToRoleAsync(user,"CLIENTE");
+            var user = CreateUser();
+            await _userStore.SetUserNameAsync(user, Input.Email, CancellationToken.None);
+            await _emailStore.SetEmailAsync(user, Input.Email, CancellationToken.None);
 
-                    return RedirectToAction("Create","Clientes",user);
-                }
-                foreach (var error in result.Errors)
-                {
-                    ModelState.AddModelError(string.Empty, error.Description);
-                }
-            }
+            resultado = await _userManager.CreateAsync(user, Input.Password);
+            if (!resultado.Succeeded)
+                return MostrarErrores(resultado);
 
-            // If we got this far, something failed, redisplay form
+            resultado = await _userManager.AddToRoleAsync(user, "CLIENTE");
+            if (!resultado.Succeeded)
+                return MostrarErrores(resultado);
+
+            await transaction.CommitAsync();
+            await _signInManager.SignInAsync(user, isPersistent: false);
+            return RedirectToAction("Create", "Clientes", new { area = "" });
+        }
+
+        private IActionResult MostrarErrores(IdentityResult resultado)
+        {
+            foreach (var error in resultado.Errors)
+                ModelState.AddModelError(string.Empty, error.Description);
+
             return Page();
         }
 
+        private async Task<IdentityResult> InicializarRoles()
+        {
+            // El inicializador original se ejecuta desde el POST, con la validación de Razor Pages.
+            const string correoAdministrador = "admin@ort.edu.ar";
+            var administradorExistente = await _userManager.FindByNameAsync(correoAdministrador);
+            var claveInicial = administradorExistente == null ? _configuration["BootstrapAdmin:Password"] : null;
+            if (administradorExistente == null && string.IsNullOrWhiteSpace(claveInicial))
+            {
+                return IdentityResult.Failed(new IdentityError
+                {
+                    Code = "BootstrapAdminPasswordMissing",
+                    Description = "Falta configurar la contraseña inicial del administrador. Contactá a quien administra la aplicación."
+                });
+            }
+
+            foreach (var rol in new[] { "ADMIN", "EMPLEADO", "CLIENTE" })
+            {
+                if (await _roleManager.RoleExistsAsync(rol))
+                    continue;
+
+                var resultado = await _roleManager.CreateAsync(new IdentityRole(rol));
+                if (!resultado.Succeeded)
+                    return resultado;
+            }
+
+            if (administradorExistente != null)
+                return IdentityResult.Success;
+
+            var administrador = CreateUser();
+            await _userStore.SetUserNameAsync(administrador, correoAdministrador, CancellationToken.None);
+            await _emailStore.SetEmailAsync(administrador, correoAdministrador, CancellationToken.None);
+            var creacion = await _userManager.CreateAsync(administrador, claveInicial);
+            return creacion.Succeeded ? await _userManager.AddToRoleAsync(administrador, "ADMIN") : creacion;
+        }
         private IdentityUser CreateUser()
         {
             try

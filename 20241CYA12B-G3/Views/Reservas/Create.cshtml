@@ -1,55 +1,44 @@
-﻿@model _20241CYA12B_G3.Models.Reserva
+@model _20241CYA12B_G3.Models.Reserva
 
 @{
-    ViewData["Title"] = "Create";
+    ViewData["Title"] = "Solicitar reserva";
 }
 
-<h1>Create</h1>
+<h1>@ViewData["Title"]</h1>
+@if (TempData["ReservaCreada"] is string mensaje)
+{
+    <p class="alert alert-success" role="status">@mensaje</p>
+}
 
 <h4>Reserva</h4>
 <hr />
 <div class="row">
     <div class="col-md-4">
         <form asp-action="Create">
-            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <div asp-validation-summary="All" class="text-danger"></div>
+            <div class="mb-3">
+                <label for="clienteReserva">Cliente</label>
+                <input id="clienteReserva" class="form-control" value="@Model.Nombre @Model.Apellido" readonly />
+            </div>
             <div class="form-group">
                 <label asp-for="Local" class="control-label"></label>
-                <input asp-for="Local" class="form-control" />
+                <select asp-for="Local" class="form-control"><option value="">Elegí un local</option>@foreach (var local in (string[])ViewData["Locales"]!) { <option value="@local">@local</option> }</select>
                 <span asp-validation-for="Local" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="FechaHora" class="control-label"></label>
-                <input asp-for="FechaHora" class="form-control" />
+                <label asp-for="FechaHora" class="control-label">Fecha y hora</label>
+                <input asp-for="FechaHora" type="datetime-local" asp-format="{0:yyyy-MM-ddTHH:mm}" min="@DateTime.Now.AddMinutes(1).ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
                 <span asp-validation-for="FechaHora" class="text-danger"></span>
             </div>
             <div class="form-group">
-                <label asp-for="Confirmada" class="control-label"></label>
-                <input asp-for="Confirmada" class="form-control" />
-                <span asp-validation-for="Confirmada" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Nombre" class="control-label"></label>
-                <input asp-for="Nombre" class="form-control" />
-                <span asp-validation-for="Nombre" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="Apellido" class="control-label"></label>
-                <input asp-for="Apellido" class="form-control" />
-                <span asp-validation-for="Apellido" class="text-danger"></span>
-            </div>
-            <div class="form-group">
-                <label asp-for="ClienteId" class="control-label"></label>
-                <select asp-for="ClienteId" class ="form-control" asp-items="ViewBag.ClienteId"></select>
-            </div>
-            <div class="form-group">
-                <input type="submit" value="Create" class="btn btn-primary" />
+                <input type="submit" value="Solicitar reserva" class="btn btn-primary" />
             </div>
         </form>
     </div>
 </div>
 
 <div>
-    <a asp-action="Index">Back to List</a>
+    <a class="btn btn-secondary mt-3" asp-controller="Home" asp-action="Index">Volver al inicio</a>
 </div>
 
 @section Scripts {

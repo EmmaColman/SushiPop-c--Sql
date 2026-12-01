@@ -1,4 +1,4 @@
-﻿using _20241CYA12B_G3.Models;
+using _20241CYA12B_G3.Models;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Diagnostics;
@@ -17,9 +17,10 @@ namespace _20241CYA12B_G3.Controllers
         public async Task<IActionResult>Index()
         {
           
-            var nroDia = (int)DateTime.Today.DayOfWeek;
+            var hoy = DateTime.Today;
+            var nroDia = Descuento.DiaDeSemana(hoy);
 
-            var nombreDelDia = System.Globalization.CultureInfo.GetCultureInfo("es-ES").DateTimeFormat.GetDayName((DayOfWeek)nroDia);
+            var nombreDelDia = System.Globalization.CultureInfo.GetCultureInfo("es-ES").DateTimeFormat.GetDayName(hoy.DayOfWeek);
 
             var descuento = await _context.Descuento.Include(d => d.Producto).FirstOrDefaultAsync(d => d.Dia == nroDia && d.Activo);
 
@@ -39,12 +40,13 @@ namespace _20241CYA12B_G3.Controllers
                 homeViewModel.NombreDia = nombreDelDia;
                 homeViewModel.Descuento = descuento.Porcentaje + " %";
                 homeViewModel.Producto = descuento.Producto.Nombre;
+                homeViewModel.ProductoId = descuento.ProductoId;
                 homeViewModel.MensajeHero = "";
            
             }
 
 
-            if(nombreDelDia.Equals("lunes") || nombreDelDia.Equals("martes") || nombreDelDia.Equals("miercoles") || nombreDelDia.Equals("jueves"))
+            if (nroDia >= 1 && nroDia <= 4)
             {
                 homeViewModel.mensajeHorario = "Hoy " + nombreDelDia + " atendemos de 19 a 23 horas";
             }
